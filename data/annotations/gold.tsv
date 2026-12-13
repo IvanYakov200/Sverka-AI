@@ -1,0 +1,46 @@
+contract	role	page	code	description
+1	act	1	act_qty	Количество фактически оказанных услуг в акте
+1	act	2	act_cost	Стоимость фактически оказанных услуг в акте
+1	bill	1	bill_amount	Сумма счёта
+1	bill	1	bill_period	Период услуги в счёте
+1	bill	1	bill_early	Дата выставления счёта
+1	content	2	missing_section	Отсутствует подтверждение п. 3.2 ТЗ
+1	content	3	filter_period	Фильтр скриншота за октябрь
+1	content	4	screen_dates	Декабрьские даты в таблице рассылок
+1	content	5	mailing_count	Количество рассылок
+1	content	5	mailing_month	Месяц запуска рассылок
+1	content	10	filter_period	Сентябрь на втором скриншоте
+1	content	11	invalid_time	Неверное время на скриншоте
+1	finance	2	primary_pages	Ссылки на страницы первичных документов
+1	finance	2	invoice_actual	Стоимость подписки по первичке
+1	finance	2	cert_date	Дата бухгалтерской справки
+1	finance	2	extra_work	Анализ продуктов в этом периоде
+1	finance	6	staff_total	Расходы по строкам 2–7 расходятся со справкой
+1	finance	3	timesheet_period	Отчётный период табеля
+1	finance	5	request_id	Разные номера заявки в справке
+1	finance	6	profit	Прибыль в расчёте
+1	finance	7	salary_period	Период зарплатного платежа
+1	finance	8	tax_period	Период налогового платежа
+1	finance	9	offer_id	Счёт-оферта с другими реквизитами
+1	finance	11	missing_payment	Отсутствует указанное платёжное поручение
+1	finance	14	unknown_bill	Ссылка на отсутствующий счёт
+1	finance	15	sub_period	Период оплаты подписки
+1	finance	16	note_amount	Сумма в пояснительном письме
+2	act	1	act_form	Обозначение приложения в шапке акта
+2	act	1	act_name	Наименование услуги в акте
+2	content	1	title_content	Форма титульного листа
+2	content	2	toc_order	Нумерация и последовательность разделов ТЗ
+2	content	3	content_process	Материалы о процессе оказания услуг
+2	content	3	content_illustrations	Полнота иллюстраций
+2	finance	1	title_finance	Форма титульного листа
+2	finance	3	timesheet_id	Номер табеля в финансовой таблице
+3	upd	2	group_upd	Укрупнённая номенклатура УПД
+3	upd	2	upd_units	Единицы измерения в УПД
+3	upd	2	upd_qty	Количество в УПД
+3	upd	2	upd_price	Построчные суммы УПД
+3	content	16	photo_date	Дата на второй фотографии рисунка 29
+3	finance	3	group_fin	Отсутствует детализация по последовательности калькуляции
+3	finance	3	fin_units	Единицы измерения финансовой таблицы
+3	finance	3	fin_price	Построчная стоимость в финансовой таблице
+3	finance	3	fin_pages	Страницы первички в финансовой таблице
+3	finance	13	exchange_rate	Отсутствует курс пересчёта

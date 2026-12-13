@@ -1,0 +1,62 @@
+services:
+  llm:
+    image: vllm/vllm-openai:v0.35.0
+    restart: unless-stopped
+    shm_size: 2g
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["0"]
+              capabilities: [gpu]
+    volumes:
+      - docs-model-cache:/root/.cache/huggingface
+    command:
+      - --model
+      - Qwen/Qwen2.5-1.5B-Instruct
+      - --served-model-name
+      - docs-llm
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --max-model-len
+      - "4096"
+      - --max-num-seqs
+      - "4"
+    healthcheck:
+      test:
+        - CMD
+        - python3
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).close()"
+      interval: 10s
+      timeout: 5s
+      start_period: 10m
+      retries: 12
+
+  api:
+    build: .
+    image: ${API_IMAGE:-docs-assistant-api:local}
+    restart: unless-stopped
+    environment:
+      MODEL_BASE_URL: http://llm:8000
+    ports:
+      - "127.0.0.1:8001:8001"
+    depends_on:
+      llm:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/ready', timeout=4).close()"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  docs-model-cache:
+    external: true

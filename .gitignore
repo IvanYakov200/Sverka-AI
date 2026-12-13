@@ -1,11 +1,9 @@
 .venv/
 models/
 .audit-cache/
-# Source documents, annotations, rendered excerpts and local design notes
-/data/
-/reports/
-/docs/ARCHITECTURE.md
-/docs-assistant-compose/
+# Keep future uploads and new runs local. The published runs are already tracked.
+/data/uploads/
+/reports/runs/
 .env
 .env.*
 __pycache__/

@@ -1,0 +1,74 @@
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - if: '$CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS'
+      when: never
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH'
+
+stages: [test, build, dev, production]
+
+test_api:
+  stage: test
+  tags: [docker]
+  image: python:3.13-slim
+  rules:
+    - when: on_success
+  script:
+    - python -m pip install --no-cache-dir -r requirements.txt
+    - python -m unittest -v test_app
+
+# Только push в защищённую основную ветку, включая результат слияния MR.
+.release:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_COMMIT_REF_PROTECTED == "true"'
+
+build_api:
+  extends: .release
+  stage: build
+  tags: [docker]
+  image:
+    name: moby/buildkit:rootless
+    entrypoint: [""]
+  variables:
+    BUILDKITD_FLAGS: --oci-worker-no-process-sandbox
+  script:
+    - |
+      mkdir -p ~/.docker
+      auth=$(printf '%s:%s' "$CI_REGISTRY_USER" "$CI_REGISTRY_PASSWORD" | base64 | tr -d '\n')
+      printf '{"auths":{"%s":{"auth":"%s"}}}' "$CI_REGISTRY" "$auth" > ~/.docker/config.json
+    - |
+      buildctl-daemonless.sh build \
+        --frontend dockerfile.v0 \
+        --local context=. --local dockerfile=. \
+        --output "type=image,name=$CI_REGISTRY_IMAGE/api:$CI_COMMIT_SHA-$CI_JOB_ID,push=true" \
+        --metadata-file image.json
+  artifacts:
+    paths: [image.json]
+    expire_in: 30 days
+
+deploy_dev:
+  extends: .release
+  stage: dev
+  tags: [docs-dev]
+  environment: development
+  resource_group: docs-dev
+  dependencies: [build_api]
+  script:
+    - sh ci/deploy.sh
+  # Production получает метаданные именно той сборки, которая прошла проверку на dev.
+  artifacts:
+    paths: [image.json]
+    expire_in: 30 days
+
+deploy_prod:
+  extends: .release
+  stage: production
+  tags: [docs-prod]
+  environment: production
+  resource_group: docs-prod
+  dependencies: [deploy_dev]
+  when: manual
+  allow_failure: false
+  script:
+    - sh ci/deploy.sh
