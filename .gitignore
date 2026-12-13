@@ -1,0 +1,15 @@
+.venv/
+models/
+.audit-cache/
+# Source documents, annotations, rendered excerpts and local design notes
+/data/
+/reports/
+/docs/ARCHITECTURE.md
+/docs-assistant-compose/
+.env
+.env.*
+__pycache__/
+*.pyc
+.DS_Store
+tools/ocr/node_modules/
+.ruff_cache/
