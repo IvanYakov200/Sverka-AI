@@ -1,22 +1,13 @@
 """Start the loopback UI and use the local Qwen server if available."""
 
 import argparse
-import json
 import os
 import shutil
 import subprocess
 import time
-import urllib.request
 from pathlib import Path
 from .paths import CACHE, MODELS
-
-
-def available():
-    try:
-        with urllib.request.urlopen("http://127.0.0.1:8089/health", timeout=1) as r:
-            return json.load(r).get("status") == "ok"
-    except (OSError, ValueError):
-        return False
+from .qwen import available
 
 
 def main():
@@ -27,7 +18,7 @@ def main():
     proc = None
     log = None
     try:
-        if not args.no_qwen and not available():
+        if not args.no_qwen and "AUDIT_QWEN_URL" not in os.environ and not available():
             binary = os.environ.get("LLAMA_SERVER") or shutil.which("llama-server")
             if not binary:
                 candidates = sorted(

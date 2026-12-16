@@ -136,7 +136,7 @@ def visual_period(doc, n, figure):
     import base64
     import io
     import json
-    from .ml import qwen_message
+    from .qwen import base_url, model_id, qwen_message
 
     img = crop_box(render(doc["path"], n, 4), figure["box"])
     # Zoom the toolbar of a positively identified dashboard; rows of data are excluded.
@@ -144,11 +144,17 @@ def visual_period(doc, n, figure):
     img.thumbnail((1280, 720))
     buf = io.BytesIO()
     img.save(buf, format="PNG")
-    key = sha256(buf.getvalue()).hexdigest()
-    cache = CACHE / "qwen-filter-v1" / (key + ".json")
+    digest = sha256(f"{base_url()}\n{model_id()}\n".encode())
+    digest.update(buf.getvalue())
+    cache = CACHE / "qwen-filter-v2" / (digest.hexdigest() + ".json")
     if cache.exists():
         return json.loads(cache.read_text())
     url = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+    schema = {
+        "type": "object",
+        "properties": {"start": {"type": "string"}, "end": {"type": "string"}},
+        "additionalProperties": False,
+    }
     response = qwen_message(
         [
             {
@@ -161,7 +167,8 @@ def visual_period(doc, n, figure):
                     {"type": "image_url", "image_url": {"url": url}},
                 ],
             }
-        ]
+        ],
+        schema,
     )
     if not isinstance(response, dict):
         return {}
