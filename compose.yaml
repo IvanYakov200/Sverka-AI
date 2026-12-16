@@ -1,0 +1,65 @@
+services:
+  auditor:
+    build: &audit_build
+      context: .
+      target: ${AUDIT_IMAGE_TARGET:-core}
+      network: ${AUDIT_BUILD_NETWORK:-default}
+      args:
+        AUDIT_UID: ${AUDIT_UID:-1000}
+        AUDIT_GID: ${AUDIT_GID:-1000}
+        AUDIT_PYTHON_IMAGE: ${AUDIT_PYTHON_IMAGE:-python:3.13-slim-bookworm}
+        AUDIT_NODE_IMAGE: ${AUDIT_NODE_IMAGE:-node:26-bookworm-slim}
+    init: true
+    ports:
+      - "127.0.0.1:${AUDIT_WEB_PORT:-8765}:8765"
+    environment:
+      AUDIT_QWEN_URL: ${AUDIT_QWEN_URL:-http://qwen:8089}
+      AUDIT_QWEN_MODEL: ${AUDIT_QWEN_MODEL:-local}
+      AUDIT_QWEN_REASONING_EFFORT: ${AUDIT_QWEN_REASONING_EFFORT:-}
+    volumes:
+      - uploads:/app/data/uploads
+      - runs:/app/reports/runs
+      - audit-cache:/app/.audit-cache
+      - models:/app/models:ro
+      - ./workspace:/workspace
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/', timeout=3).close()"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+
+  models:
+    profiles: [setup]
+    build:
+      <<: *audit_build
+      target: model-tools
+    volumes:
+      - models:/app/models
+
+  qwen:
+    profiles: [qwen]
+    image: ghcr.io/ggml-org/llama.cpp:server-b13258
+    command:
+      - --model
+      - /models/qwen-vl/Qwen3VL-4B-Instruct-Q4_K_M.gguf
+      - --mmproj
+      - /models/qwen-vl/mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8089"
+      - --ctx-size
+      - "4096"
+      - --parallel
+      - "1"
+      - --alias
+      - local
+    volumes:
+      - models:/models:ro
+
+volumes:
+  uploads:
+  runs:
+  audit-cache:
+  models:

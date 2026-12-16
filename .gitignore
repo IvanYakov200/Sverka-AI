@@ -4,6 +4,7 @@ models/
 # Keep future uploads and new runs local. The published runs are already tracked.
 /data/uploads/
 /reports/runs/
+/workspace/
 .env
 .env.*
 __pycache__/

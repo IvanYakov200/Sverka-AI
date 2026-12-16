@@ -1,13 +1,14 @@
 """Offline semantic retrieval, textual entailment and optional local Qwen extraction."""
 
 import json
+import os
 import re
 import sys
-import urllib.request
 from functools import lru_cache
 
 from .extract import norm, ref
 from .paths import MODELS
+from .qwen import qwen_message
 
 
 class Encoder:
@@ -147,10 +148,12 @@ def other_work(quote, title, named_works):
 def semantic(audit, use_ml):
     rows = [f for f in audit.facts if f["kind"] == "Финансовая строка"]
     content = chunks(audit.docs)
-    models_ready = all(
-        (MODELS / name / "model.safetensors").exists() for name in ("e5", "nli")
+    models_ready = (
+        use_ml
+        and os.environ.get("AUDIT_ENABLE_ML", "1") == "1"
+        and all((MODELS / name / "model.safetensors").exists() for name in ("e5", "nli"))
     )
-    mode = "E5 + RuBERT NLI" if models_ready and use_ml else "TF-IDF"
+    mode = "E5 + RuBERT NLI" if models_ready else "TF-IDF"
     estimates = [
         f["evidence"] | {"index_text": f["name"]}
         for f in audit.facts
@@ -280,31 +283,6 @@ def semantic(audit, use_ml):
                     )
             audit.matches.append(match)
     return mode
-
-
-def qwen_message(messages, schema=None):
-    fmt = (
-        {"type": "json_schema", "json_schema": {"name": "extraction", "schema": schema}}
-        if schema
-        else {"type": "json_object"}
-    )
-    data = json.dumps(
-        {
-            "model": "local",
-            "messages": messages,
-            "temperature": 0,
-            "max_tokens": 512,
-            "response_format": fmt,
-        }
-    ).encode()
-    req = urllib.request.Request(
-        "http://127.0.0.1:8089/v1/chat/completions",
-        data=data,
-        headers={"Content-Type": "application/json"},
-    )
-    with urllib.request.urlopen(req, timeout=180) as resp:
-        body = json.load(resp)
-    return json.loads(body["choices"][0]["message"]["content"])
 
 
 def qwen_extract(audit):

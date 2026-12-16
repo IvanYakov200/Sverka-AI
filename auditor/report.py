@@ -13,12 +13,13 @@ CSS = """
 esc = html.escape
 
 
-def layout(title, body):
+def layout(title, body, *, styles=""):
     return (
         '<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'
         + esc(title)
         + "</title><style>"
         + CSS
+        + styles
         + "</style><main>"
         + body
         + "</main></html>"
@@ -262,7 +263,9 @@ def save_report(a, out, mode, qwen_status):
         + "".join("<p>" + esc(v) + "</p>" for v in a.notes)
         + "</details>"
     )
-    (out / "report.html").write_text(
+    stage = out / "report.html.part"
+    stage.write_text(
         layout("Отчёт по комплекту", body), encoding="utf-8"
     )
+    stage.replace(out / "report.html")
     return report
