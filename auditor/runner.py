@@ -189,7 +189,32 @@ def run(
         except (ValueError, OSError, TimeoutError, KeyError) as e:
             status = "недоступна"
             audit.notes.append("Qwen: " + str(e)[:200])
+    # Мягкая пост-проверка связности комплекта (без остановки аудита и жёстких регулярок)
+    c_text = _doc_full_text(docs[0]).lower()
+    markers = [
+        "договор", "соглашение", "контракт", "заказчик", "исполнитель",
+        "подрядчик", "техническое задание", "смета", "калькуляция",
+    ]
+    found_markers = sum(1 for m in markers if m in c_text)
+
+    has_any_links = bool(
+        getattr(audit, "contract_rows", None)
+        or getattr(audit, "positions", None)
+        or getattr(audit, "matches", None)
+    )
+
+    if found_markers < 2 and not has_any_links:
+        audit.finding(
+            "weak_contract_relevance",
+            "Низкая связность договора и комплекта сдачи",
+            f"В файле «{docs[0]['name']}» не обнаружено стандартных разделов договора/ТЗ и не найдено прямых "
+            f"сопоставлений с закрывающими документами. Проверьте корректность выбранного файла.",
+            [{"doc": docs[0]["id"], "page": 1, "quote": "Первая страница документа", "box": [0, 0, 1, 0.2]}],
+            "Средняя",
+        )
+
     progress("Подготовка отчёта и выделение фрагментов")
+
     return save_report(audit, Path(out), mode, status)
 
 
