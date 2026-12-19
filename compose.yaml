@@ -55,8 +55,10 @@ services:
       - "1"
       - --alias
       - local
+ 
     volumes:
       - models:/models:ro
+
 
 volumes:
   uploads:
