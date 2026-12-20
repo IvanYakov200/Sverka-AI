@@ -5,6 +5,7 @@ import json
 import os
 import re
 import tempfile
+import threading
 
 import pdfplumber
 import pypdfium2 as pdfium
@@ -13,6 +14,7 @@ from .paths import CACHE, OCR
 
 VERSION = "layout-6"
 OCR_VERSION = "tesseract6-rus-eng-v1"
+RENDER_LOCK = threading.Lock()
 
 
 def norm(value):
@@ -145,13 +147,14 @@ def native_page(p):
 
 
 def render(path, number, scale=1.5):
-    with pdfium.PdfDocument(path) as d:
-        page = d[number - 1]
-        bitmap = page.render(scale=scale, draw_annots=True)
-        img = bitmap.to_pil().convert("RGB")
-        bitmap.close()
-        page.close()
-        return img
+    with RENDER_LOCK:
+        with pdfium.PdfDocument(path) as d:
+            page = d[number - 1]
+            bitmap = page.render(scale=scale, draw_annots=True)
+            img = bitmap.to_pil().convert("RGB")
+            bitmap.close()
+            page.close()
+            return img
 
 
 def recognize_image(img):

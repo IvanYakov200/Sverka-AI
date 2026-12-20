@@ -113,14 +113,18 @@ def reconcile(audit):
                         unit(c["unit"]) == unit(actual) for c in estimates
                     ):
                         continue
-                    values = "; ".join(
+                    values = "\n".join(
                         f"{c['name']} — {c[field]} {c['unit'] if field == 'qty' else ''}".strip()
                         for c in estimates
                     )
                     audit.finding(
                         prefix + "_" + suffix,
                         title + " по отдельным работам требуют сверки",
-                        f"В общей строке указано {actual}. По калькуляции: {values}. Распределение в документе не показано.",
+                        "В общей строке указано "
+                        + str(actual)
+                        + ".\nПо калькуляции:\n"
+                        + values
+                        + "\nРаспределение в документе не показано.",
                         [anchor] + [c["evidence"] for c in estimates],
                     )
                 continue

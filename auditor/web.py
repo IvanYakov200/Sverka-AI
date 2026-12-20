@@ -8,10 +8,10 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 
 from .paths import EXAMPLES, RUNS, UPLOADS
-from .report import esc, layout
+from .report import comparison_html, esc, layout, render_sheet
 from .runner import run, samples
 
 SITE_STYLES = """
@@ -291,6 +291,13 @@ def find_report_file(ident, asset):
     return None
 
 
+def load_report(ident):
+    path = find_report_file(ident, "report.json")
+    if not path:
+        raise HTTPException(404)
+    return path.parent, json.loads(path.read_text(encoding="utf-8"))
+
+
 @app.get("/reports/{ident}/status")
 def job_status(ident: str):
     state, label = get_job_status(ident)
@@ -300,6 +307,43 @@ def job_status(ident: str):
         {"state": state, "label": label},
         headers={"Cache-Control": "no-store"},
     )
+
+
+@app.get("/reports/{ident}/view", response_class=HTMLResponse)
+def finding_view(ident: str, finding: int = 0, focus: int = 0):
+    folder, report = load_report(ident)
+    if not 0 <= finding < len(report.get("findings", [])):
+        raise HTTPException(404)
+    document = comparison_html(ident, report, finding, focus)
+    document = document.replace(
+        "<title>", f'<base href="/reports/{ident}/"><title>', 1
+    )
+    return document.replace(
+        "</style><main>", SITE_STYLES + "</style><main>" + navigation("/reports"), 1
+    )
+
+
+@app.get("/reports/{ident}/sheet/{finding}/{doc_id}/{page}.png")
+def finding_sheet(ident: str, finding: int, doc_id: str, page: int):
+    folder, report = load_report(ident)
+    docs = report.get("documents", {})
+    if (
+        not 0 <= finding < len(report.get("findings", []))
+        or doc_id not in docs
+        or not 1 <= page <= docs[doc_id]["pages"]
+        or not re.fullmatch(r"[0-9a-f]{16}", doc_id)
+    ):
+        raise HTTPException(404)
+    return Response(
+        render_sheet(folder, report, finding, doc_id, page),
+        media_type="image/png",
+        headers={"Cache-Control": "private, max-age=3600"},
+    )
+
+
+@app.get("/reports/{ident}/", include_in_schema=False)
+def report_page_slash(ident: str):
+    return RedirectResponse(f"/reports/{ident}")
 
 
 @app.get("/reports/{ident}", response_class=HTMLResponse)
