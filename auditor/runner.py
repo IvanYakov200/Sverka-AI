@@ -5,6 +5,7 @@ from .paths import CONTRACTS
 from .positions import reconcile
 from .primary import verify_primary
 from .audit_extra import check_submission
+from .relevance import check_contract_file, check_kit_link, check_weak_link
 from .illustrations import read_illustrations, check_illustrations
 from .ml import semantic, qwen_extract
 from .report import save_report
@@ -59,6 +60,8 @@ def run(
     ):
         if not any(d["role"] == role for d in docs):
             audit.notes.append(f"Не распознан {name}. Зависимые проверки недоступны.")
+    check_contract_file(audit)
+    check_kit_link(audit)
     reconcile(audit)
     verify_primary(audit)
     check_illustrations(audit, qwen and ocr)
@@ -76,5 +79,6 @@ def run(
         except (ValueError, OSError, TimeoutError, KeyError) as e:
             status = "недоступна"
             audit.notes.append("Qwen: " + str(e)[:200])
+    check_weak_link(audit)
     progress("Подготовка отчёта и выделение фрагментов")
     return save_report(audit, Path(out), mode, status)
